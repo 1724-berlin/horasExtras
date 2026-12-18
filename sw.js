@@ -1,5 +1,5 @@
 // Cache para que la app funcione sin internet. Sube CACHE al cambiar archivos.
-const CACHE = 'horasextras-v4';
+const CACHE = 'horasextras-v5';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -51,7 +51,8 @@ function calcularMinutos(inicio, fin) {
   return d;
 }
 
-// Subtotal truncado a horas completas (se descartan los minutos sobrantes)
+// Cada registro es independiente: se cuentan solo sus horas completas (1h 10m -> 1 h).
+// Los minutos sobrantes NO se suman entre registros.
 function horasTruncadas(minutos) { return Math.floor(minutos / 60); }
 
 function fmtHoras(h) { return h + ' h'; }
@@ -74,7 +75,8 @@ function resumenDelMes(registros, yyyymm) {
     .map(([nombre, regs]) => {
       regs.sort((a, b) => (a.fecha + a.inicio).localeCompare(b.fecha + b.inicio));
       const minutos = regs.reduce((s, r) => s + r.minutos, 0);
-      return { nombre, regs, minutos, horas: horasTruncadas(minutos) };
+      const horas = regs.reduce((s, r) => s + horasTruncadas(r.minutos), 0);
+      return { nombre, regs, minutos, horas };
     });
   const total = trabajadores.reduce((s, t) => s + t.horas, 0); // suma de subtotales truncados
   return { trabajadores, total };
@@ -133,7 +135,7 @@ function itemRegistro(r, conNombre = true) {
   const titulo = conNombre ? esc(r.trabajador) : `${r.inicio} – ${r.fin}`;
   const sub = conNombre ? `${r.inicio} – ${r.fin}` : '';
   const nota = r.nota ? esc(r.nota) : '';
-  const dur = `<b class="dur">${fmtMin(r.minutos)}</b>`;
+  const dur = `<b class="dur">${horasTruncadas(r.minutos)} h</b> (${fmtMin(r.minutos)})`;
   const l2 = [conNombre ? `${sub} · ${dur}` : dur, nota].filter(Boolean).join(' · ');
   return `<li class="reg">
     <div class="fecha-bloque"><b>${dia}</b><small>${diaSemana(r.fecha)}</small></div>
@@ -162,15 +164,13 @@ function pintarResumen() {
 
   $('resumen').innerHTML = trabajadores.length
     ? trabajadores.map((t) => {
-      const resto = t.minutos % 60;
       return `<article class="trab">
         <div class="trab-cab">
           <div class="avatar">${esc(iniciales(t.nombre))}</div>
           <div class="nombre">${esc(t.nombre)}</div>
           <div class="horas">${t.horas}<small>h</small></div>
         </div>
-        <div class="progreso"><i style="width:${(resto / 60) * 100}%"></i></div>
-        <p class="nota-prog">Exacto ${fmtMin(t.minutos)}${resto ? ` · faltan ${60 - resto} min para ${t.horas + 1} h` : ''}</p>
+        <p class="nota-prog">Tiempo exacto ${fmtMin(t.minutos)} · se cuentan las horas completas de cada registro</p>
         <ul class="lista">${t.regs.map((r) => itemRegistro(r, false)).join('')}</ul>
       </article>`;
     }).join('')
@@ -220,7 +220,7 @@ function actualizarReloj() {
   p2.setAttribute('cx', x2); p2.setAttribute('cy', y2); p2.style.display = '';
   $('reloj-arco').setAttribute('d', dur ? `M${x1} ${y1} A${RR} ${RR} 0 ${dur > 720 ? 1 : 0} 1 ${x2} ${y2}` : '');
   $('reloj-dur').textContent = fmtMin(dur);
-  $('reloj-sub').textContent = `${i} – ${f}${aMinutos(f) < a ? ' · cruza medianoche' : ''}`;
+  $('reloj-sub').textContent = `cuenta ${horasTruncadas(dur)} h${aMinutos(f) < a ? ' · cruza medianoche' : ''}`;
 }
 $('f-inicio').addEventListener('input', actualizarReloj);
 $('f-fin').addEventListener('input', actualizarReloj);
@@ -243,7 +243,7 @@ $('form-registro').addEventListener('submit', async (e) => {
     await dao.insertar(registro);
     $('f-inicio').value = ''; $('f-fin').value = ''; $('f-nota').value = '';
     actualizarReloj();
-    toast(`Guardado · ${fmtMin(minutos)}`);
+    toast(`Guardado · cuenta ${horasTruncadas(minutos)} h`);
   }
   await recargar();
 });
@@ -373,7 +373,9 @@ function layoutResumen(ctx, datos, mes, dibujar) {
       if (dibujar) { ctx.fillStyle = COL.campo; rectRedondo(ctx, MARGEN, y + 4, util, altoReg + 20, 22); ctx.fill(); }
       y += IMG.ALTO_LINEA1;
       txt(`${fmtFecha(r.fecha)}  ·  ${r.inicio} – ${r.fin}`, MARGEN + 28, y, `500 36px ${F_TXT}`, COL.ink);
-      txt(fmtMin(r.minutos), ANCHO - MARGEN - 28, y, `700 36px ${F_TIT}`, COL.cobalto, 'right');
+      txt(`${horasTruncadas(r.minutos)} h`, ANCHO - MARGEN - 28, y, `700 36px ${F_TIT}`, COL.cobalto, 'right');
+      if (dibujar) { ctx.font = `700 36px ${F_TIT}`; const w = ctx.measureText(`${horasTruncadas(r.minutos)} h`).width;
+        txt(`(${fmtMin(r.minutos)})`, ANCHO - MARGEN - 40 - w, y, `500 30px ${F_TXT}`, COL.tenue, 'right'); }
       if (r.nota) {
         y += IMG.ALTO_LINEA2;
         ctx.font = `italic 32px ${F_TXT}`;
@@ -383,12 +385,12 @@ function layoutResumen(ctx, datos, mes, dibujar) {
     }
 
     y += IMG.ALTO_SUBTOTAL;
-    txt(`Exacto ${fmtMin(t.minutos)}  →  ${t.horas} h completas`, MARGEN + 4, y - 20, `500 32px ${F_TXT}`, COL.tenue);
+    txt(`Tiempo exacto ${fmtMin(t.minutos)}  ·  cuenta ${t.horas} h`, MARGEN + 4, y - 20, `500 32px ${F_TXT}`, COL.tenue);
     y += IMG.ESPACIO_GRUPO;
   }
 
   y += IMG.ALTO_PIE;
-  txt('Solo se cuentan horas completas por trabajador', ANCHO / 2, y - 40, `500 28px ${F_TXT}`, COL.tenue, 'center');
+  txt('Se cuentan solo las horas completas de cada registro', ANCHO / 2, y - 40, `500 28px ${F_TXT}`, COL.tenue, 'center');
   return y;
 }
 

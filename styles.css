@@ -131,8 +131,6 @@ input:focus { border-color: var(--cobalto); outline: none; }
 .trab-cab .nombre { flex: 1; font: 700 18px var(--titulo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trab-cab .horas { font: 800 30px var(--titulo); color: var(--cobalto); letter-spacing: -.03em; }
 .trab-cab .horas small { font-size: 15px; font-weight: 600; margin-left: 2px; }
-.progreso { margin: 14px 0 4px; height: 8px; border-radius: 99px; background: var(--campo); overflow: hidden; }
-.progreso i { display: block; height: 100%; background: var(--sol); border-radius: 99px; }
 .nota-prog { font-size: 13px; color: var(--tenue); margin: 0 0 10px; }
 .trab .reg { background: var(--campo); }
 .trab .fecha-bloque { background: var(--hoja); }
