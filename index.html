@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HorasExtras</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HorasExtras">
+<meta name="theme-color" content="#2347ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-barras" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ===================== REGISTRO ===================== -->
+<section id="pantalla-registro" class="pantalla activa">
+  <header class="hero">
+    <div class="hero-top">
+      <h1 id="titulo-registro">Nuevo registro</h1>
+      <span class="pildora" id="hero-mes"></span>
+    </div>
+    <div class="reloj-wrap">
+      <svg id="reloj" viewBox="0 0 220 220" role="img" aria-label="Turno en reloj de 24 horas">
+        <circle cx="110" cy="110" r="96" class="reloj-fondo"/>
+        <g id="reloj-marcas"></g>
+        <path id="reloj-arco" class="reloj-arco" d=""/>
+        <circle id="reloj-p1" r="7" class="reloj-punto" cx="-50" cy="-50"/>
+        <circle id="reloj-p2" r="7" class="reloj-punto" cx="-50" cy="-50"/>
+        <text x="110" y="108" class="reloj-dur" id="reloj-dur">–</text>
+        <text x="110" y="134" class="reloj-sub" id="reloj-sub">elige las horas</text>
+      </svg>
+    </div>
+  </header>
+
+  <form id="form-registro" class="hoja" autocomplete="off">
+    <label class="campo">Trabajador
+      <input id="f-trabajador" list="lista-trabajadores" required placeholder="Nombre">
+      <datalist id="lista-trabajadores"></datalist>
+    </label>
+    <div id="chips" class="chips"></div>
+    <label class="campo">Fecha
+      <input id="f-fecha" type="date" required>
+    </label>
+    <div class="dos">
+      <label class="campo">Inicio
+        <input id="f-inicio" type="time" required>
+      </label>
+      <label class="campo">Fin
+        <input id="f-fin" type="time" required>
+      </label>
+    </div>
+    <label class="campo">Nota <span class="opc">opcional</span>
+      <input id="f-nota" placeholder="Ej. inventario">
+    </label>
+    <button type="submit" id="btn-guardar" class="btn-principal">Guardar registro</button>
+    <button type="button" id="btn-cancelar" class="btn-texto" hidden>Cancelar edición</button>
+  </form>
+
+  <div class="seccion">
+    <h2>Últimos registros</h2>
+    <ul id="lista-recientes" class="lista"></ul>
+  </div>
+</section>
+
+<!-- ===================== RESUMEN ===================== -->
+<section id="pantalla-resumen" class="pantalla">
+  <header class="hero hero-resumen">
+    <div class="mes-nav">
+      <button id="mes-ant" class="redondo" aria-label="Mes anterior"><svg><use href="#i-izq"/></svg></button>
+      <h1 id="r-mes-titulo"></h1>
+      <button id="mes-sig" class="redondo" aria-label="Mes siguiente"><svg><use href="#i-der"/></svg></button>
+    </div>
+    <div class="gran-total">
+      <span id="r-total">0</span><small>horas extra</small>
+    </div>
+    <p id="r-detalle" class="hero-detalle"></p>
+    <button id="btn-compartir" class="btn-claro"><svg><use href="#i-compartir"/></svg>Compartir imagen</button>
+  </header>
+
+  <div id="resumen" class="seccion"></div>
+
+  <details class="seccion respaldo">
+    <summary>Respaldo de datos</summary>
+    <p>Guarda un archivo con todos tus registros (por ejemplo en iCloud Drive) y restáuralo si cambias de teléfono o borras la app.</p>
+    <div class="dos">
+      <button id="btn-exportar" class="btn-borde">Exportar</button>
+      <label class="btn-borde">Importar<input id="in-importar" type="file" accept="application/json,.json" hidden></label>
+    </div>
+  </details>
+</section>
+
+<nav class="barra">
+  <button data-pantalla="registro" class="activa"><svg><use href="#i-mas"/></svg>Registro</button>
+  <button data-pantalla="resumen"><svg><use href="#i-barras"/></svg>Resumen</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
