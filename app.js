@@ -134,12 +134,12 @@ function itemRegistro(r, conNombre = true) {
   const dia = r.fecha.slice(8, 10);
   const titulo = conNombre ? esc(r.trabajador) : `${r.inicio} – ${r.fin}`;
   const sub = conNombre ? `${r.inicio} – ${r.fin}` : '';
-  const nota = r.nota ? esc(r.nota) : '';
   const dur = `<b class="dur">${horasTruncadas(r.minutos)} h</b> (${fmtMin(r.minutos)})`;
-  const l2 = [conNombre ? `${sub} · ${dur}` : dur, nota].filter(Boolean).join(' · ');
+  const l2 = conNombre ? `${sub} · ${dur}` : dur;
+  const det = r.nota ? `<div class="det">${esc(r.nota)}</div>` : '<div class="det falta">Sin detalle: tócalo con ✎ para agregarlo</div>';
   return `<li class="reg">
     <div class="fecha-bloque"><b>${dia}</b><small>${diaSemana(r.fecha)}</small></div>
-    <div class="info"><div class="l1">${titulo}</div><div class="l2">${l2}</div></div>
+    <div class="info"><div class="l1">${titulo}</div><div class="l2">${l2}</div>${det}</div>
     <button class="icono editar" data-id="${r.id}" aria-label="Editar"><svg><use href="#i-lapiz"/></svg></button>
     <button class="icono borrar" data-id="${r.id}" aria-label="Borrar"><svg><use href="#i-basura"/></svg></button>
   </li>`;
@@ -234,7 +234,9 @@ $('form-registro').addEventListener('submit', async (e) => {
   if (!trabajador || !fecha || !inicio || !fin) return;
   const minutos = calcularMinutos(inicio, fin);
   if (minutos === 0) { toast('Inicio y fin son iguales'); return; }
-  const registro = { trabajador, fecha, inicio, fin, minutos, nota: $('f-nota').value.trim() };
+  const nota = $('f-nota').value.trim();
+  if (!nota) { toast('Escribe el detalle del trabajo'); $('f-nota').focus(); return; }
+  const registro = { trabajador, fecha, inicio, fin, minutos, nota };
   if (editandoId !== null) {
     await dao.actualizar({ ...registro, id: editandoId });
     salirEdicion();
@@ -311,9 +313,31 @@ const IMG = {
   ALTO_NOMBRE: 110, ALTO_LINEA1: 56, ALTO_LINEA2: 46, ESPACIO_REGISTRO: 18,
   ALTO_SUBTOTAL: 60, ESPACIO_GRUPO: 40, ALTO_PIE: 90,
 };
-const COL = { cobalto: '#2347ff', sol: '#ffd23f', ink: '#0d1030', tenue: '#646a8a', campo: '#f1f3fa', blanco: '#ffffff' };
+const COL = { cobalto: '#2347ff', sol: '#ffd23f', ink: '#0d1030', tenue: '#646a8a', detalle: '#3a3f66', campo: '#f1f3fa', blanco: '#ffffff' };
 const F_TIT = 'Sora, -apple-system, sans-serif';
 const F_TXT = '-apple-system, "Segoe UI", sans-serif';
+const F_DETALLE = `400 32px ${F_TXT}`;
+
+// Parte un texto en líneas que quepan en maxAncho, sin cortar nada (usa measureText).
+function envolverTexto(ctx, texto, maxAncho) {
+  const lineas = [];
+  let actual = '';
+  for (let palabra of texto.split(/\s+/).filter(Boolean)) {
+    // Palabras más largas que el ancho se parten por letras
+    while (ctx.measureText(palabra).width > maxAncho) {
+      let i = palabra.length - 1;
+      while (i > 1 && ctx.measureText(palabra.slice(0, i) + '-').width > maxAncho) i--;
+      if (actual) { lineas.push(actual); actual = ''; }
+      lineas.push(palabra.slice(0, i) + '-');
+      palabra = palabra.slice(i);
+    }
+    const prueba = actual ? actual + ' ' + palabra : palabra;
+    if (ctx.measureText(prueba).width <= maxAncho) actual = prueba;
+    else { lineas.push(actual); actual = palabra; }
+  }
+  if (actual) lineas.push(actual);
+  return lineas;
+}
 
 // Recorta un texto con "…" para que quepa en maxAncho (usa measureText).
 function recortar(ctx, texto, maxAncho) {
@@ -367,19 +391,20 @@ function layoutResumen(ctx, datos, mes, dibujar) {
     txt(recortar(ctx, t.nombre, util - 300), MARGEN + 96, y - 32, ctx.font, COL.ink);
     txt(`${t.horas} h`, ANCHO - MARGEN, y - 30, `800 60px ${F_TIT}`, COL.cobalto, 'right');
 
-    // Registros: línea 1 fecha+horas, línea 2 nota (recortada)
+    // Registros: línea 1 fecha+horas, debajo el detalle completo en las líneas que necesite
     for (const r of t.regs) {
-      const altoReg = IMG.ALTO_LINEA1 + (r.nota ? IMG.ALTO_LINEA2 : 0);
+      ctx.font = F_DETALLE;
+      const lineasDet = envolverTexto(ctx, r.nota || 'Sin detalle', util - 56);
+      const altoReg = IMG.ALTO_LINEA1 + lineasDet.length * IMG.ALTO_LINEA2;
       if (dibujar) { ctx.fillStyle = COL.campo; rectRedondo(ctx, MARGEN, y + 4, util, altoReg + 20, 22); ctx.fill(); }
       y += IMG.ALTO_LINEA1;
       txt(`${fmtFecha(r.fecha)}  ·  ${r.inicio} – ${r.fin}`, MARGEN + 28, y, `500 36px ${F_TXT}`, COL.ink);
       txt(`${horasTruncadas(r.minutos)} h`, ANCHO - MARGEN - 28, y, `700 36px ${F_TIT}`, COL.cobalto, 'right');
       if (dibujar) { ctx.font = `700 36px ${F_TIT}`; const w = ctx.measureText(`${horasTruncadas(r.minutos)} h`).width;
         txt(`(${fmtMin(r.minutos)})`, ANCHO - MARGEN - 40 - w, y, `500 30px ${F_TXT}`, COL.tenue, 'right'); }
-      if (r.nota) {
+      for (const linea of lineasDet) {
         y += IMG.ALTO_LINEA2;
-        ctx.font = `italic 32px ${F_TXT}`;
-        txt(recortar(ctx, r.nota, util - 56), MARGEN + 28, y, ctx.font, COL.tenue);
+        txt(linea, MARGEN + 28, y, F_DETALLE, r.nota ? COL.detalle : COL.tenue);
       }
       y += 20 + IMG.ESPACIO_REGISTRO;
     }

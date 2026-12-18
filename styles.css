@@ -60,13 +60,13 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .hoja.editando { box-shadow: 0 0 0 3px var(--sol), 0 12px 32px -12px rgba(13,16,48,.25); }
 .campo { display: block; font-size: 13px; font-weight: 600; color: var(--tenue); margin-bottom: 12px; }
 .opc { font-weight: 400; }
-input {
+input, textarea {
   display: block; width: 100%; margin-top: 6px; padding: 12px 14px; min-height: 50px;
   font: 17px -apple-system, sans-serif; color: var(--ink);
   background: var(--campo); border: 2px solid transparent; border-radius: 14px;
   -webkit-appearance: none; appearance: none; transition: border-color .15s;
 }
-input:focus { border-color: var(--cobalto); outline: none; }
+input:focus, textarea:focus { border-color: var(--cobalto); outline: none; }
 .dos { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: -4px 0 12px; scrollbar-width: none; }
 .chips:empty { display: none; }
@@ -172,3 +172,8 @@ input:focus { border-color: var(--cobalto); outline: none; }
 }
 [hidden] { display: none !important; }
 .hero-top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reg .det { font-size: 14px; color: var(--ink); margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.reg .det.falta { color: var(--rojo); font-style: italic; }
+.reg { align-items: flex-start; }
+.reg .icono { margin-top: 4px; }
+textarea { resize: vertical; min-height: 84px; font: 17px/1.4 -apple-system, sans-serif; }
